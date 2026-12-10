@@ -551,7 +551,8 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
         return self._files
 
     @classmethod
-    def create(cls, infile, config=None, params=None, mask=None):
+    def create(cls, infile, config=None, params=None, mask=None,
+               allow_pickle=False):
         """Create a new instance of GTAnalysis from an analysis output file
         generated with `~fermipy.GTAnalysis.write_roi`.  By default
         the new instance will inherit the configuration of the saved
@@ -575,10 +576,16 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
         mask : str
             Path to a fits file with an updated mask
 
+        allow_pickle : bool
+            Load any python object stored in a numpy ROI file.  By
+            default only numpy arrays and scalars are loaded, since
+            unpickling a file from an untrusted source can run arbitrary
+            code.  Only set this to True for files you trust.
+
         """
 
         infile = os.path.abspath(infile)
-        roi_file, roi_data = utils.load_data(infile)
+        roi_file, roi_data = utils.load_data(infile, allow_pickle=allow_pickle)
 
         if config is None:
             config = roi_data['config']
@@ -588,7 +595,8 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
 
         gta = cls(config, validate=validate)
         gta.setup(init_sources=False)
-        gta.load_roi(infile, params=params, mask=mask)
+        gta.load_roi(infile, params=params, mask=mask,
+                     allow_pickle=allow_pickle)
         return gta
 
     def clone(self, config, **kwargs):
@@ -3610,7 +3618,8 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
 
         self.logger.log(loglevel, o)
 
-    def load_roi(self, infile, reload_sources=False, params=None, mask=None):
+    def load_roi(self, infile, reload_sources=False, params=None, mask=None,
+                 allow_pickle=False):
         """This function reloads the analysis state from a previously
         saved instance generated with
         `~fermipy.gtanalysis.GTAnalysis.write_roi`.
@@ -3629,10 +3638,17 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
         mask : str
             Path to a fits file with an updated mask
 
+        allow_pickle : bool
+            Load any python object stored in a numpy ROI file.  By
+            default only numpy arrays and scalars are loaded, since
+            unpickling a file from an untrusted source can run arbitrary
+            code.  Only set this to True for files you trust.
+
         """
 
         infile = utils.resolve_path(infile, workdir=self.workdir)
-        roi_file, roi_data = utils.load_data(infile, workdir=self.workdir)
+        roi_file, roi_data = utils.load_data(infile, workdir=self.workdir,
+                                             allow_pickle=allow_pickle)
 
         self.logger.info('Loading ROI file: %s', roi_file)
 

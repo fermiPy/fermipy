@@ -36,6 +36,98 @@ PAR_NAMES = {
 }
 
 
+class LegacyNumpySafeLoader(yaml.SafeLoader):
+    """Safe YAML loader for legacy files that serialize numpy arrays and
+    scalars with python/object tags.
+
+    Only the tags written by yaml.dump for numpy arrays, scalars and
+    dtypes are supported, and they are rebuilt from their raw data
+    without calling any python object.  Any other python tag raises
+    a ConstructorError as with yaml.safe_load.
+    """
+
+
+def _legacy_error(node, msg):
+    return yaml.constructor.ConstructorError(None, None, msg, node.start_mark)
+
+
+def _legacy_apply_args(loader, node):
+    if isinstance(node, yaml.SequenceNode):
+        return loader.construct_sequence(node, deep=True), None
+    value = loader.construct_mapping(node, deep=True)
+    return value.get('args', []), value.get('state')
+
+
+def _legacy_bytes(value, node):
+    if isinstance(value, bytes):
+        return value
+    if isinstance(value, str):
+        # Python 2 dumps can store the raw data as python/str
+        try:
+            return value.encode('latin1')
+        except UnicodeEncodeError:
+            return value.encode('utf-8')
+    raise _legacy_error(node, 'expected raw data, found %r' % type(value))
+
+
+def _legacy_dtype(value, node):
+    if not isinstance(value, np.dtype) or value.hasobject:
+        raise _legacy_error(node, 'unsupported numpy dtype')
+    return value
+
+
+def _construct_legacy_dtype(loader, node):
+    args, state = _legacy_apply_args(loader, node)
+    if not args or not isinstance(args[0], str):
+        raise _legacy_error(node, 'unsupported numpy dtype')
+    try:
+        dtype = np.dtype(args[0])
+    except TypeError:
+        raise _legacy_error(node, 'unsupported numpy dtype %r' % args[0])
+    if state and len(state) > 1 and state[1] in ('<', '>'):
+        dtype = dtype.newbyteorder(state[1])
+    return _legacy_dtype(dtype, node)
+
+
+def _construct_legacy_ndarray(loader, node):
+    args, state = _legacy_apply_args(loader, node)
+    if not args or args[0] is not np.ndarray or state is None or len(state) < 5:
+        raise _legacy_error(node, 'unsupported numpy array')
+    shape, dtype, is_fortran, data = state[1:5]
+    dtype = _legacy_dtype(dtype, node)
+    data = np.frombuffer(_legacy_bytes(data, node), dtype=dtype)
+    return data.reshape(shape, order='F' if is_fortran else 'C').copy()
+
+
+def _construct_legacy_scalar(loader, node):
+    args, _ = _legacy_apply_args(loader, node)
+    if len(args) != 2:
+        raise _legacy_error(node, 'unsupported numpy scalar')
+    dtype = _legacy_dtype(args[0], node)
+    return np.frombuffer(_legacy_bytes(args[1], node), dtype=dtype)[0]
+
+
+LegacyNumpySafeLoader.add_constructor(
+    'tag:yaml.org,2002:python/tuple',
+    lambda loader, node: tuple(loader.construct_sequence(node, deep=True)))
+LegacyNumpySafeLoader.add_constructor(
+    'tag:yaml.org,2002:python/str',
+    lambda loader, node: loader.construct_scalar(node))
+LegacyNumpySafeLoader.add_constructor(
+    'tag:yaml.org,2002:python/name:numpy.ndarray',
+    lambda loader, node: np.ndarray)
+LegacyNumpySafeLoader.add_constructor(
+    'tag:yaml.org,2002:python/object/apply:numpy.dtype',
+    _construct_legacy_dtype)
+for _module in ['numpy.core.multiarray', 'numpy._core.multiarray']:
+    LegacyNumpySafeLoader.add_constructor(
+        'tag:yaml.org,2002:python/object/apply:%s._reconstruct' % _module,
+        _construct_legacy_ndarray)
+    LegacyNumpySafeLoader.add_constructor(
+        'tag:yaml.org,2002:python/object/apply:%s.scalar' % _module,
+        _construct_legacy_scalar)
+
+
 def convert_sed_cols(tab):
     """Cast SED column names to lowercase."""
     # Update Column names
@@ -1144,29 +1236,10 @@ class CastroData(CastroData_Base):
             data = load_yaml(yamlfile)
         except yaml.constructor.ConstructorError:
             # Backward compatibility for legacy YAML files that serialize
-            # numpy objects with python/object tags.
+            # numpy objects with python/object tags.  Never fall back to
+            # an unsafe loader, as it would run code embedded in the file.
             with open(yamlfile) as f:
-                try:
-                    data = yaml.unsafe_load(f)
-                except ValueError:
-                    # Some legacy files encode pickled numpy scalar payloads
-                    # as python/str values that are not latin1-safe.
-                    class LegacyNumpyUnsafeLoader(yaml.UnsafeLoader):
-                        pass
-
-                    def _construct_python_str(loader, node):
-                        value = loader.construct_scalar(node)
-                        try:
-                            value.encode('latin1')
-                            return value
-                        except UnicodeEncodeError:
-                            return value.encode('utf-8').decode('latin1')
-
-                    LegacyNumpyUnsafeLoader.add_constructor(
-                        'tag:yaml.org,2002:python/str',
-                        _construct_python_str)
-                    f.seek(0)
-                    data = yaml.load(f, Loader=LegacyNumpyUnsafeLoader)
+                data = yaml.load(f, Loader=LegacyNumpySafeLoader)
         nebins = len(data)
         emin = np.array([data[i]['emin'] for i in range(nebins)])
         emax = np.array([data[i]['emax'] for i in range(nebins)])

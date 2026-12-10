@@ -70,6 +70,19 @@ def test_castro_test_spectra_yaml(yamlfile):
                     atol=0.01)
 
 
+def test_castro_yaml_no_code_execution(tmpdir):
+    import yaml
+    marker = tmpdir.join('marker')
+    for i, payload in enumerate([
+            '!!python/object/apply:os.system ["touch %s"]' % marker,
+            '- emin: !!python/object/new:os.system ["touch %s"]' % marker]):
+        yamlfile = tmpdir.join('evil%i.yaml' % i)
+        yamlfile.write(payload + '\n')
+        with pytest.raises(yaml.constructor.ConstructorError):
+            castro.CastroData.create_from_yamlfile(str(yamlfile))
+    assert not marker.check()
+
+
 def test_castro_test_spectra_castro(tmpdir):
     castrofile = str(tmpdir.join('castro.fits'))
     url = 'https://raw.githubusercontent.com/fermiPy/fermipy-extra/master/data/castro.fits'

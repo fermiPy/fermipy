@@ -1752,7 +1752,7 @@ class ROIModel(fermipy.config.Configurable):
     @classmethod
     def create_from_roi_data(cls, datafile):
         """Create an ROI model."""
-        data = np.load(datafile).flat[0]
+        data = utils.load_npy(datafile)
 
         roi = cls()
         roi.load_sources(data['sources'].values())
