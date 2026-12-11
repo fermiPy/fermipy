@@ -4,8 +4,8 @@
 ``bexpmap_roi_base``	None	Set the basline ROI expoure map file.  This will be used to generate a scaled source map.
 ``convolve``	True	
 ``edisp``	True	Enable the correction for energy dispersion.
-``edisp_bins``	-1	Number of bins to use for energy correction.
-``edisp_disable``	None	Provide a list of sources for which the edisp correction should be disabled.
+``edisp_bins``	-1	Number of extra energy bins used for the energy dispersion correction. A negative value uses the rescaling method, a positive value the full energy dispersion matrix, and 0 disables the correction.
+``edisp_disable``	None	List of sources for which the energy dispersion correction is disabled (e.g. the isotropic template, which is derived in measured energy). These sources are always modeled without energy dispersion, including after reloading an ROI.
 ``expscale``	None	Exposure correction that is applied to all sources in the analysis component.  This correction is superseded by `src_expscale` if it is defined for a source.
 ``irfs``	None	Set the IRF string.
 ``llscan_npts``	20	Number of evaluation points to use when performing a likelihood scan.
