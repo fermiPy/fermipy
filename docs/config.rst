@@ -240,10 +240,36 @@ gtlike
 
 Options in the *gtlike* section control the setup of the likelihood
 analysis include the IRF name (``irfs``).
-The ``edisp_bin`` option has been recently added to implement the latest handling of the
-energy dispersion (see `FSSC
+
+The energy dispersion correction is controlled by three options.
+``edisp`` enables it, and ``edisp_bins`` sets how it is applied (see
+`FSSC
 <https://fermi.gsfc.nasa.gov/ssc/data/analysis/documentation/Pass8_edisp_usage.html>`_
-for further details).
+for further details and recommended values).  ``edisp_disable`` lists
+the sources that are modeled without energy dispersion.  The FSSC
+recommends listing the isotropic template (``isodiff``) here, since it is
+derived from data in measured energy, and the Galactic diffuse model
+(``galdiff``) too when using ``gll_iem_v06.fits`` or older.  These
+sources are never dispersed: this holds after
+`~fermipy.gtanalysis.GTAnalysis.setup`, after
+`~fermipy.gtanalysis.GTAnalysis.load_roi`, and for sources added with
+`~fermipy.gtanalysis.GTAnalysis.add_source`.  All other sources are
+dispersed.
+
+.. note::
+
+   Before version 1.5.0 the sources listed in ``edisp_disable`` were
+   modeled with energy dispersion (`#683
+   <https://github.com/fermiPy/fermipy/issues/683>`_), so fit results of
+   analyses that use this option change with 1.5.0.
+
+To change the energy dispersion of a single source during an analysis,
+use `~fermipy.gtanalysis.GTAnalysis.set_edisp_flag`.  This change is
+not saved by `~fermipy.gtanalysis.GTAnalysis.write_roi`: when the model
+is rebuilt (e.g. by `~fermipy.gtanalysis.GTAnalysis.load_roi`), every
+source gets its energy dispersion from the ``edisp`` and
+``edisp_disable`` options again.  To make the change permanent, edit
+``edisp_disable`` instead.
 
 .. csv-table:: *gtlike* Options
    :header:    Option, Default, Description
