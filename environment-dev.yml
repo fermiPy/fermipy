@@ -7,8 +7,7 @@ dependencies:
   - pyyaml
   - numpy>=2.0
   - scipy
-  - regions<0.12
-  - astropy<8
+  - astropy
   - matplotlib>=3.3
   - healpy
   - astropy-healpix

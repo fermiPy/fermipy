@@ -117,7 +117,6 @@ setup(
         "matplotlib>=3.3",
         "gammapy>=2.0",
         "healpy",
-        "astropy-healpix",
-        "regions<0.12",
+        "astropy-healpix"
     ],
 )

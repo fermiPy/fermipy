@@ -6,8 +6,8 @@ Changelog
 This page is a changelog for releases of Fermipy.  You can also browse
 releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 
-Unreleased
-----------
+1.5.0 (unreleased)
+------------------
 * The default lookup table of `~fermipy.spectrum.DMFitFunction` is now based on
   the CosmiXs 2024 release (Arina et al. 2024; ``gammamc_dif_CosmiXs.dat``). This
   changes the predicted DM spectra and therefore fitted cross sections/lifetimes. The previous
@@ -30,6 +30,14 @@ Unreleased
   `~fermipy.gtanalysis.GTAnalysis.extension` with ``update=True``.
 * `~fermipy.gtanalysis.GTAnalysis.set_edisp_flag` now rebuilds the source map
   when the flag changes, so that the change takes effect.
+* Removed the upper version limits on ``scipy`` (``<1.18``) and ``astropy``
+  (``<8``), and the temporary ``regions<0.12`` requirement added as a
+  workaround for a gammapy issue. Testing against the development version of
+  fermitools no longer runs on macos-15-intel.
+* Each new version is now also published as a
+  `GitHub Release <https://github.com/fermiPy/fermipy/releases>`_, with the
+  release notes from this changelog (#685). Releases were added for the
+  versions from 1.2.1 to 1.4.3.
 
 1.4.3 (07/31/2026)
 ------------------
