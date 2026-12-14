@@ -31,9 +31,11 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 * `~fermipy.gtanalysis.GTAnalysis.set_edisp_flag` now rebuilds the source map
   when the flag changes, so that the change takes effect.
 * Removed the upper version limits on ``scipy`` (``<1.18``) and ``astropy``
-  (``<8``), and the temporary ``regions<0.12`` requirement added as a
-  workaround for a gammapy issue. Testing against the development version of
-  fermitools no longer runs on macos-15-intel.
+  (``<8``). The temporary ``regions<0.12`` requirement is replaced by
+  ``regions!=0.12``, which excludes only the version incompatible with
+  gammapy 2.1 (the last gammapy version supporting python 3.11). Testing
+  against the development version of fermitools no longer runs on
+  macos-15-intel.
 * Each new version is now also published as a
   `GitHub Release <https://github.com/fermiPy/fermipy/releases>`_, with the
   release notes from this changelog (#685). Releases were added for the

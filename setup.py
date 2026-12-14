@@ -116,7 +116,10 @@ setup(
         "astropy",
         "matplotlib>=3.3",
         "gammapy>=2.0",
+        # regions 0.12 is incompatible with gammapy 2.1 (the last
+        # version for python 3.11); gammapy 2.2 excludes it as well
+        "regions!=0.12",
         "healpy",
-        "astropy-healpix"
+        "astropy-healpix",
     ],
 )

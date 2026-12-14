@@ -12,4 +12,5 @@ dependencies:
   - healpy
   - astropy-healpix
   - gammapy>=2.0
+  - regions!=0.12
   - fermitools>=2.5.0
