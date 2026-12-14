@@ -251,6 +251,81 @@ def test_gtanalysis_load_roi_same_instance_consistency(
     assert_allclose(out_model_means, ref_model_means, rtol=1E-3, atol=1E-10)
 
 
+def _no_edisp_counts(c, name):
+    """Predicted counts of a source computed without energy dispersion:
+    log-trapezoid integral of (source-map plane sum) x dN/dE in each
+    energy bin of the component."""
+    import pyLikelihood
+    from astropy.io import fits
+
+    energies = np.asarray(c.energies, float)
+    with fits.open(c.files['srcmap']) as hdulist:
+        planes = np.asarray(hdulist[name].data, float)
+    planes = planes.reshape(len(energies), -1).sum(axis=1)
+    fn = c.like[name].src.spectrum()
+    dnde = np.array([fn(pyLikelihood.dArg(float(e))) for e in energies])
+    dlne = np.log(energies[1:] / energies[:-1])
+    return 0.5 * dlne * (planes[:-1] * dnde[:-1] * energies[:-1] +
+                         planes[1:] * dnde[1:] * energies[1:])
+
+
+def test_gtanalysis_edisp_disable(create_diffuse_dir, create_draco_analysis):
+    """The sources in edisp_disable must be modeled without energy
+    dispersion, both as built by setup() and after load_roi() (#683)."""
+    gta = create_draco_analysis
+    names = gta.config['gtlike']['edisp_disable']
+    assert gta.config['gtlike']['edisp'] and names
+
+    def check_no_edisp():
+        for c in gta.components:
+            for name in names:
+                assert not c.like[name].src.use_edisp()
+                assert_allclose(c.like._srcCnts(name),
+                                _no_edisp_counts(c, name), rtol=1E-4)
+
+    gta.write_roi('edisp_disable_test', make_plots=False)
+
+    # Likelihood built from the XML model written by setup()
+    gta._create_likelihood()
+    check_no_edisp()
+
+    gta.load_roi('edisp_disable_test')
+    check_no_edisp()
+
+    # Enabling energy dispersion for one of them must take effect...
+    c = gta.components[0]
+    gta.set_edisp_flag('isodiff', True)
+    assert c.like['isodiff'].src.use_edisp()
+    assert not np.allclose(c.like._srcCnts('isodiff'),
+                           _no_edisp_counts(c, 'isodiff'), rtol=1E-3)
+
+    # ...and so must disabling it again
+    gta.set_edisp_flag('isodiff', False)
+    check_no_edisp()
+
+
+def test_gtanalysis_add_source_edisp(create_diffuse_dir,
+                                     create_draco_analysis):
+    """A source added at runtime must have the same energy dispersion
+    state as after its source map is rebuilt."""
+    gta = create_draco_analysis
+    name = 'edisp_test_source'
+    gta.add_source(name, {'ra': 260.0, 'dec': 57.9,
+                          'SpectrumType': 'PowerLaw', 'Index': 2.0,
+                          'Scale': 1000, 'Prefactor': 1e-11})
+    try:
+        for c in gta.components:
+            assert c.like[name].src.use_edisp()
+        cnts = [np.array(c.like._srcCnts(name)) for c in gta.components]
+
+        gta.reload_source(name)
+        for c, ref in zip(gta.components, cnts):
+            assert_allclose(c.like._srcCnts(name), ref, rtol=1E-4)
+            assert not np.allclose(ref, _no_edisp_counts(c, name), rtol=1E-3)
+    finally:
+        gta.delete_source(name)
+
+
 #@requires_git_version('02-00-00')
 def test_gtanalysis_find_sources(create_diffuse_dir, create_draco_analysis):
     gta = create_draco_analysis

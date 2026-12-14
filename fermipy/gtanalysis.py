@@ -1404,11 +1404,6 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
         if self._like is None:
             return
 
-        use_edisp = self.config['gtlike']['edisp'] and self.config['gtlike']['edisp_bins'] != 0
-        if use_edisp and src.name not in \
-                self.config['gtlike']['edisp_disable']:
-            self.set_edisp_flag(src.name, True)
-
         self.like.syncSrcParams(str(name))
         self.like.model = self.like.components[0].model
         # if free is not None:
@@ -1735,12 +1730,29 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
 
     def set_edisp_flag(self, name, flag=True):
         """Enable or disable the energy dispersion correction for the
-        given source."""
+        given source.
+
+        The energy dispersion mode of a source map is fixed when the
+        map is built, so if the flag changes the source map is
+        recomputed (which can be slow for diffuse sources).
+
+        The change is not saved by
+        `~fermipy.gtanalysis.GTAnalysis.write_roi`: when the
+        likelihood is recreated (e.g. by
+        `~fermipy.gtanalysis.GTAnalysis.load_roi`) the energy
+        dispersion of every source is set again from the
+        ``gtlike.edisp`` and ``gtlike.edisp_disable`` options."""
         src = self.roi.get_source_by_name(name)
         name = src.name
 
+        changed = False
         for c in self.components:
-            c.like[name].src.set_edisp_flag(flag)
+            if c.like[name].src.use_edisp() != flag:
+                c.set_edisp_flag(name, flag)
+                changed = True
+
+        if changed:
+            self.reload_source(name)
 
     def scale_parameter(self, name, par, scale):
 
@@ -4765,6 +4777,10 @@ class GTBinnedAnalysis(fermipy.config.Configurable):
 
         pylike_src = self._create_source(src)
 
+        # The energy dispersion mode of the source map is fixed when the
+        # source is added, so the flag must be set before addSource
+        pylike_src.set_edisp_flag(self._use_edisp(src.name))
+
         # Initialize source as free/fixed
         if free is not None:
             pylike_src.spectrum().normPar().setFree(free)
@@ -4906,10 +4922,35 @@ class GTBinnedAnalysis(fermipy.config.Configurable):
 
     def set_edisp_flag(self, name, flag=True):
         """Enable/Disable the energy dispersion correction for a
-        source."""
+        source.  This only sets the flag of the source: the existing
+        source map keeps its energy dispersion mode until it is rebuilt
+        (see `~fermipy.gtanalysis.GTAnalysis.set_edisp_flag`)."""
         src = self.roi.get_source_by_name(name)
         name = src.name
         self.like[name].src.set_edisp_flag(flag)
+
+    def _edisp_enabled(self):
+        """Return True if the energy dispersion correction is enabled
+        for this component."""
+        gtlike = self.config['gtlike']
+        return bool(gtlike['edisp']) and gtlike['edisp_bins'] != 0
+
+    def _edisp_disable_names(self):
+        """Return the names of the sources in the model for which the
+        energy dispersion correction is disabled with the
+        ``edisp_disable`` option.  Empty if energy dispersion is not
+        enabled."""
+        if not self._edisp_enabled():
+            return set()
+        return set(self.roi.get_source_by_name(s).name
+                   for s in (self.config['gtlike']['edisp_disable'] or [])
+                   if self.roi.has_source(s))
+
+    def _use_edisp(self, name):
+        """Return True if the energy dispersion correction should be
+        applied to the given source."""
+        return (self._edisp_enabled() and
+                name not in self._edisp_disable_names())
 
     def set_energy_range(self, logemin, logemax):
         """Set the energy range of the analysis.
@@ -5488,33 +5529,34 @@ class GTBinnedAnalysis(fermipy.config.Configurable):
         set_edisp_kwargs('gtlike', self.config, kw)
         self.logger.debug(kw)
 
-        # When edisp is enabled globally and some sources have edisp disabled,
-        # loading an XML that contains apply_edisp='false' on those sources causes
-        # BinnedAnalysis to set edisp_val=0 instead of -1, leading to incorrect
-        # model counts after load_roi.  Strip the attribute before construction so
-        # the constructor always starts with edisp_val=-1; set_edisp_flag below
-        # will then correctly mark those sources as no-edisp.
-        edisp_disable = [s for s in self.config['gtlike']['edisp_disable']
-                         if self.roi.has_source(s)]
+        # Likelihood fixes the energy dispersion mode of a source map when the
+        # source is created, from the apply_edisp flag of the source in the
+        # XML model.  Changing the flag afterwards with set_edisp_flag does not
+        # rebuild the map, so the sources listed in edisp_disable must already
+        # carry apply_edisp="false" in the XML read by BinnedAnalysis.
+        # Otherwise they are built with energy dispersion (issue #683).
         tmp_srcmdl = None
-        if edisp_disable and kw.get('edisp_bins', 0) != 0:
-            try:
-                tree = ET.parse(kw['srcModel'])
-                root = tree.getroot()
-                stripped = False
-                for src in root.findall('source'):
-                    if src.get('name') in edisp_disable:
-                        spectrum = src.find('spectrum')
-                        if spectrum is not None and 'apply_edisp' in spectrum.attrib:
-                            del spectrum.attrib['apply_edisp']
-                            stripped = True
-                if stripped:
-                    fd, tmp_srcmdl = tempfile.mkstemp(suffix='.xml')
-                    os.close(fd)
-                    tree.write(tmp_srcmdl, xml_declaration=True, encoding='unicode')
-                    kw['srcModel'] = tmp_srcmdl
-            except Exception:
-                pass
+        edisp_disable = self._edisp_disable_names()
+        if edisp_disable:
+            tree = ET.parse(kw['srcModel'])
+            updated = False
+            for src in tree.getroot().findall('source'):
+                spectrum = src.find('spectrum')
+                if src.get('name') not in edisp_disable or spectrum is None:
+                    continue
+                self.logger.debug('Disabling energy dispersion for %s',
+                                  src.get('name'))
+                if spectrum.get('apply_edisp') != 'false':
+                    spectrum.set('apply_edisp', 'false')
+                    updated = True
+            if updated:
+                # Keep the temporary model next to the original one, in
+                # case any relative path is resolved from its location
+                fd, tmp_srcmdl = tempfile.mkstemp(
+                    suffix='.xml', dir=os.path.dirname(os.path.abspath(kw['srcModel'])))
+                os.close(fd)
+                tree.write(tmp_srcmdl, xml_declaration=True, encoding='unicode')
+                kw['srcModel'] = tmp_srcmdl
 
         try:
             self._like = BinnedAnalysis(binnedData=self._obs,
@@ -5526,14 +5568,6 @@ class GTBinnedAnalysis(fermipy.config.Configurable):
 #        print(self.like.logLike.use_single_fixed_map())
 #        self.like.logLike.set_use_single_fixed_map(False)
 #        print(self.like.logLike.use_single_fixed_map())
-
-        for s in self.config['gtlike']['edisp_disable']:
-
-            if not self.roi.has_source(s):
-                continue
-
-            self.logger.debug('Disabling energy dispersion for %s', s)
-            self.set_edisp_flag(s, False)
 
         if hasattr(self._like.logLike, 'set_save_all_srcmaps'):
             self._like.logLike.set_save_all_srcmaps(True)

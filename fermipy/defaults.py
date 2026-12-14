@@ -147,10 +147,16 @@ model = {
 gtlike = {
     'irfs': (None, 'Set the IRF string.', str),
     'edisp': (True, 'Enable the correction for energy dispersion.', bool),
-    'edisp_bins': (-1, 'Number of bins to use for energy correction.', int),
+    'edisp_bins': (-1, 'Number of extra energy bins used for the energy '
+                   'dispersion correction. A negative value uses the rescaling '
+                   'method, a positive value the full energy dispersion '
+                   'matrix, and 0 disables the correction.', int),
     'edisp_disable': (None,
-                      'Provide a list of sources for which the edisp '
-                      'correction should be disabled.',
+                      'List of sources for which the energy dispersion '
+                      'correction is disabled (e.g. the isotropic template, '
+                      'which is derived in measured energy). These sources are '
+                      'always modeled without energy dispersion, including '
+                      'after reloading an ROI.',
                       list),
     'minbinsz': (0.05, 'Set the minimum bin size used for resampling diffuse maps.', float),
     'rfactor': (2, '', int),

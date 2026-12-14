@@ -16,6 +16,20 @@ Unreleased
 * Fixed `~fermipy.spectrum.DMFitFunction` extrapolating the tabulated spectra
   linearly near E = mass, which could give negative values. It now holds the
   last tabulated value, as the Fermitools DMFitFunction does.
+* Fixed the sources listed in ``gtlike.edisp_disable`` (e.g. the isotropic and
+  Galactic diffuse templates) being modeled with energy dispersion when ``edisp``
+  is enabled (#683). The fix of #669 in 1.4.2 made the restored state consistent
+  with the one after `~fermipy.gtanalysis.GTAnalysis.setup`, but both were
+  dispersed. These sources are now never dispersed. This changes the predicted
+  counts of these sources by a few percent, and more at the lowest energies, so
+  fit results change for analyses that use ``edisp_disable``.
+* Fixed sources added with `~fermipy.gtanalysis.GTAnalysis.add_source` not
+  being modeled with energy dispersion until the ROI was reloaded. This includes
+  the sources added by `~fermipy.gtanalysis.GTAnalysis.find_sources` and those
+  re-added by `~fermipy.gtanalysis.GTAnalysis.localize` and
+  `~fermipy.gtanalysis.GTAnalysis.extension` with ``update=True``.
+* `~fermipy.gtanalysis.GTAnalysis.set_edisp_flag` now rebuilds the source map
+  when the flag changes, so that the change takes effect.
 
 1.4.3 (07/31/2026)
 ------------------
