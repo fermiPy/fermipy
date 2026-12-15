@@ -6,7 +6,7 @@ Changelog
 This page is a changelog for releases of Fermipy.  You can also browse
 releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 
-1.5.0 (unreleased)
+1.5.0 (12/15/2026)
 ------------------
 * Fixed arbitrary code execution when loading untrusted files (CWE-502):
 
