@@ -8,6 +8,17 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 
 1.5.0 (unreleased)
 ------------------
+* Fixed arbitrary code execution when loading untrusted files (CWE-502):
+
+  * `~fermipy.castro.CastroData.create_from_yamlfile` no longer falls back to
+    an unsafe YAML loader. Legacy YAML files with numpy objects are still read
+    with a safe loader that only supports numpy arrays and scalars (#687).
+  * Numpy files (``.npy``) are now loaded with a restricted unpickler that only
+    allows numpy arrays and scalars. This applies to ROI files loaded with
+    `~fermipy.gtanalysis.GTAnalysis.create` and
+    `~fermipy.gtanalysis.GTAnalysis.load_roi`, which have a new
+    ``allow_pickle`` argument to load any other python object from files you
+    trust.
 * The default lookup table of `~fermipy.spectrum.DMFitFunction` is now based on
   the CosmiXs 2024 release (Arina et al. 2024; ``gammamc_dif_CosmiXs.dat``). This
   changes the predicted DM spectra and therefore fitted cross sections/lifetimes. The previous

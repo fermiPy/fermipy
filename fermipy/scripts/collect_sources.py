@@ -6,6 +6,7 @@ import yaml
 import numpy as np
 from astropy.table import Table, Column, vstack
 from fermipy.roi_model import ROIModel
+from fermipy.utils import load_npy
 
 
 def read_sources_from_numpy_file(npfile):
@@ -20,7 +21,7 @@ def read_sources_from_numpy_file(npfile):
     -------
     tab : `~astropy.table.Table`
     """
-    srcs = np.load(npfile).flat[0]['sources']
+    srcs = load_npy(npfile)['sources']
 
     roi = ROIModel()
     roi.load_sources(srcs.values())

@@ -3,6 +3,7 @@ from __future__ import absolute_import, division, print_function
 import os
 import re
 import copy
+import pickle
 import tempfile
 import functools
 from collections import OrderedDict
@@ -58,16 +59,77 @@ def write_yaml(o, outfile, **kwargs):
     yaml.dump(tolist(o), open(outfile, 'w'), **kwargs)
 
 
-def load_npy(infile):
+try:
+    import numpy._core.multiarray
+    _NUMPY_CORE = 'numpy._core'
+except ImportError:
+    _NUMPY_CORE = 'numpy.core'
+
+# Python objects allowed when unpickling the dictionaries that fermipy
+# saves in numpy files (numpy arrays and scalars in nested dicts/lists)
+_NPY_SAFE_GLOBALS = set([('numpy', 'ndarray'), ('numpy', 'dtype')] +
+                        [(m, n) for m in ['numpy.core.multiarray',
+                                          'numpy._core.multiarray']
+                         for n in ['_reconstruct', 'scalar']])
+
+
+class _SafeNpyUnpickler(pickle.Unpickler):
+    """Unpickler that only allows the numpy objects in `_NPY_SAFE_GLOBALS`,
+    so that loading a file cannot run arbitrary code."""
+
+    def find_class(self, module, name):
+        if (module, name) not in _NPY_SAFE_GLOBALS:
+            raise pickle.UnpicklingError(
+                'File contains the python object %s.%s, which is not loaded '
+                'by default since unpickling a file from an untrusted source '
+                'can run arbitrary code.  If you trust this file, load it '
+                'with allow_pickle=True.' % (module, name))
+        # Pickles written with numpy 1.x and 2.x use different module names
+        module = re.sub(r'^numpy\._?core', _NUMPY_CORE, module)
+        return super(_SafeNpyUnpickler, self).find_class(module, name)
+
+
+def _read_npy_header(f):
+    version = np.lib.format.read_magic(f)
+    if version == (1, 0):
+        return np.lib.format.read_array_header_1_0(f)
+    elif version == (2, 0):
+        return np.lib.format.read_array_header_2_0(f)
+    return np.lib.format._read_array_header(f, version)
+
+
+def load_npy(infile, allow_pickle=False):
+    """Load a python dictionary saved in a numpy file.
+
+    Parameters
+    ----------
+    infile : str
+        Path to the numpy file.
+
+    allow_pickle : bool
+        Load any python object stored in the file.  By default only
+        numpy arrays and scalars are loaded, since unpickling a file from
+        an untrusted source can run arbitrary code.  Only set this to True
+        for files you trust.
+    """
     null_dict = {}
-    return update_keys(np.load(infile, allow_pickle=True, fix_imports=True, encoding='bytes').flat[0], null_dict)
-    #return np.load(infile).flat[0]
+    if allow_pickle:
+        data = np.load(infile, allow_pickle=True, fix_imports=True,
+                       encoding='bytes')
+    else:
+        with open(infile, 'rb') as f:
+            shape, fortran_order, dtype = _read_npy_header(f)
+            if not dtype.hasobject:
+                data = np.load(infile, allow_pickle=False)
+            else:
+                data = _SafeNpyUnpickler(f, fix_imports=True,
+                                         encoding='bytes').load()
+    return update_keys(data.flat[0], null_dict)
 
 
-    
-
-def load_data(infile, workdir=None):
-    """Load python data structure from either a YAML or numpy file. """
+def load_data(infile, workdir=None, allow_pickle=False):
+    """Load python data structure from either a YAML or numpy file.  See
+    `load_npy` for the ``allow_pickle`` argument."""
     infile = resolve_path(infile, workdir=workdir)
     infile, ext = os.path.splitext(infile)
 
@@ -81,7 +143,7 @@ def load_data(infile, workdir=None):
     ext = os.path.splitext(infile)[1]
 
     if ext == '.npy':
-        return infile, load_npy(infile)
+        return infile, load_npy(infile, allow_pickle=allow_pickle)
     elif ext == '.yaml':
         return infile, load_yaml(infile)
     else:
