@@ -15,6 +15,10 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
   API documentation of 1.5.0 was empty (#692).
 * The documentation build on ReadTheDocs now fetches the git tags, so that the
   version of development builds is set correctly.
+* Fixed a circular import that made ``fermipy.stack`` impossible to import.
+* Added a test that imports every fermipy module, and a CI job that installs
+  fermipy as ReadTheDocs does (pip only, newest dependencies, mocked
+  Fermitools) and runs it.
 
 1.5.0 (12/15/2026)
 ------------------
