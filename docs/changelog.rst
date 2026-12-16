@@ -6,6 +6,16 @@ Changelog
 This page is a changelog for releases of Fermipy.  You can also browse
 releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 
+1.5.1 (unreleased)
+------------------
+* Removed the use of ``six``, which is no longer provided by astropy 8
+  (``astropy.extern.six``) nor installed as a dependency of
+  ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,
+  ``fermipy.wcs_utils`` and most other modules could not be imported, and the
+  API documentation of 1.5.0 was empty (#692).
+* The documentation build on ReadTheDocs now fetches the git tags, so that the
+  version of development builds is set correctly.
+
 1.5.0 (12/15/2026)
 ------------------
 * Fixed arbitrary code execution when loading untrusted files (CWE-502):

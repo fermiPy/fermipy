@@ -5,8 +5,7 @@ import argparse
 import yaml
 import numpy as np
 from scipy.sparse import csgraph
-from scipy.sparse.csr import csr_matrix
-from astropy.extern import six
+from scipy.sparse import csr_matrix
 from astropy.table import Table, Column
 
 
