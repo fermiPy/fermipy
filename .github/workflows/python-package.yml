@@ -59,7 +59,29 @@ jobs:
         name: codecov-umbrella
         fail_ci_if_error: true
         token: ${{ secrets.CODECOV_TOKEN }} # required
-        
+
+  # Install fermipy as ReadTheDocs does (pip only, no Fermitools, newest
+  # dependencies) and check that autodoc can import every module (#692).
+  docs-env:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0  # needed for git describe / package version
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.11"  # same as readthedocs.yml
+    - name: Install as on ReadTheDocs
+      run: |
+        python -m pip install --upgrade pip setuptools
+        python -m pip install -r docs/requirements.txt
+        python -m pip install . pytest
+    - name: Import all modules with mocked Fermitools
+      env:
+        FERMIPY_MOCK_FERMITOOLS: 1
+      run: |
+        python -m pytest -v -rs fermipy/tests/test_imports.py
+
   build-dev:
     runs-on: ${{ matrix.os }}
     strategy:

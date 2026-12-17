@@ -17,10 +17,6 @@ from scipy.optimize import brentq
 from scipy.ndimage import label
 import scipy.special as special
 from numpy.polynomial.polynomial import polyfit
-try:
-    from astropy.extern import six
-except ImportError:
-    import six
 
 
 def init_matplotlib_backend(backend=None):
@@ -49,7 +45,7 @@ def unicode_representer(dumper, uni):
     return node
 
 
-yaml.add_representer(six.text_type, unicode_representer)
+yaml.add_representer(str, unicode_representer)
 
 def load_yaml(infile, **kwargs):
     return yaml.safe_load(open(infile), **kwargs)

@@ -19,7 +19,7 @@ from fermipy.jobs.link import Link
 
 from fermipy.jobs import defaults
 
-from . import NameFactory
+from .name_policy import NameFactory
 
 NAME_FACTORY = NameFactory(basedir=('.'))
 
