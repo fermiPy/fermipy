@@ -11,7 +11,6 @@ modules are skipped when Fermitools is not installed, unless
 ``docs/conf.py``, and every module must import.  This reproduces the
 ReadTheDocs build, where autodoc imports each module in this way.
 """
-from __future__ import absolute_import, division, print_function
 import importlib
 import os
 import sys
