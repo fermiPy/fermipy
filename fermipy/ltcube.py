@@ -207,8 +207,8 @@ class LTCube(HpxMap):
             # data = reshape(data.shape[0],
             # hdulist["EXPOSURE"].header["PHIBINS"]+1,
             # hdulist["EXPOSURE"].header["NBRBINS"])
-        if hdulist['WEIGHTED_EXPOSURE'].header['PHIBINS'] > 0:
-            data_wt = data[:, :hdulist['WEIGHTED_EXPOSURE'].header['NBRBINS']]
+        if hdulist["WEIGHTED_EXPOSURE"].header["PHIBINS"] > 0:
+            data_wt = data_wt[:, : hdulist["WEIGHTED_EXPOSURE"].header["NBRBINS"]]
             # first phibin is the same as phibin = 0 or sum of phibin 1:n
             # data_wt = reshape(data_wt.shape[0],
             # hdulist["WEIGHTED_EXPOSURE"].header["PHIBINS"]+1,

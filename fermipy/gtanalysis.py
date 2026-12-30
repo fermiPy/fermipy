@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from astropy import units as u
 from astropy.io import fits
 from astropy.table import Table, Column, vstack
 from gammapy.maps import Map, HpxGeom, WcsGeom, MapAxis, WcsNDMap, HpxNDMap
@@ -5258,7 +5259,7 @@ class GTBinnedAnalysis(fermipy.config.Configurable):
         self._psf = irfs.PSFModel.create(self.roi.skydir, self._ltc,
                                          self.config['gtlike']['irfs'],
                                          self.config['selection']['evtype'],
-                                         self.energies)
+                                         self._srcmap_energies)
 
         # Bin data and create exposure cube
         if not use_external_srcmap:
@@ -5794,6 +5795,17 @@ class GTBinnedAnalysis(fermipy.config.Configurable):
                                             logger=self.logger)
         hdulist.close()
 
+    @property
+    def _srcmap_energies(self):
+        """Energies (MeV) at which source maps are evaluated, including
+        the padding for the energy dispersion correction."""
+        pad = self.config['gtlike']['edisp_bins'] if self._edisp_enabled() else 0
+        pad = max(pad, 0)
+        loge = self.log_energies
+        step = loge[1] - loge[0]
+        return 10**np.concatenate((loge[0] - step * np.arange(pad, 0, -1), loge,
+                                   loge[-1] + step * np.arange(1, pad + 1)))
+
     def _create_srcmap_cache(self, name, src, **kwargs):
 
         from fermipy.srcmap_utils import SourceMapCache
@@ -5803,9 +5815,9 @@ class GTBinnedAnalysis(fermipy.config.Configurable):
         spatial_width = src['SpatialWidth']
         xpix, ypix = self.geom.to_image().coord_to_pix(skydir)
         exp = self._bexp.interp_by_coord(
-            (skydir, self._bexp.geom.axes[0].center))
+            (skydir, self._srcmap_energies * u.MeV))
         rebin = min(int(np.ceil(self.binsz / 0.01)), 8)
-        shape_out = (self.enumbins + 1, self.npix[0], self.npix[1])
+        shape_out = (len(exp), self.npix[0], self.npix[1])
         cache = SourceMapCache.create(self._psf, exp, spatial_model,
                                       spatial_width, shape_out,
                                       self.config['binning']['binsz'],
@@ -5821,7 +5833,7 @@ class GTBinnedAnalysis(fermipy.config.Configurable):
         spatial_width = src['SpatialWidth']
         xpix, ypix = self.geom.to_image().coord_to_pix(skydir)
         exp = self._bexp.interp_by_coord(
-            (skydir, self._bexp.geom.axes[0].center))
+            (skydir, self._srcmap_energies * u.MeV))
         cache = self._srcmap_cache.get(name, None)
         if cache is not None:
             k = cache.create_map([ypix, xpix])
