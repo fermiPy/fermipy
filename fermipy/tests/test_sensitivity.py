@@ -137,3 +137,50 @@ def test_int_flux_threshold_ebin_e2dnde():
 
     assert_allclose(o['bins']['e2dnde'],
                     o['bins']['e_ref']**2 * o['bins']['dnde'], rtol=1E-6)
+
+
+def test_flux_sensitivity_int_min_counts(tmp_path, monkeypatch):
+
+    seen_min_counts = []
+
+    class DummySensitivityCalc(object):
+
+        def __init__(self, gdiff, iso, ltc, ebins, *args, **kwargs):
+            self.ebins = ebins
+            self.ectr = np.sqrt(ebins[:-1] * ebins[1:])
+
+        def diff_flux_threshold(self, skydir, fn, ts_thresh, min_counts):
+            n = len(self.ectr)
+            return dict(e_ref=self.ectr, flux=np.ones(n), eflux=np.ones(n),
+                        dnde=np.ones(n), e2dnde=np.ones(n), npred=np.full(n, min_counts))
+
+        def int_flux_threshold(self, skydir, fn, ts_thresh, min_counts):
+            seen_min_counts.append(min_counts)
+            n = len(self.ectr)
+            return dict(e_min=self.ebins[0], e_max=self.ebins[-1],
+                        e_ref=np.sqrt(self.ebins[0] * self.ebins[-1]),
+                        flux=1.0, eflux=1.0, dnde=1.0, e2dnde=1.0,
+                        npred=float(min_counts),
+                        bins=dict(e_min=self.ebins[:-1], e_ref=self.ectr,
+                                  e_max=self.ebins[1:], flux=np.ones(n),
+                                  eflux=np.ones(n), dnde=np.ones(n),
+                                  e2dnde=np.ones(n), npred=np.ones(n)))
+
+    monkeypatch.setattr(flux_sensitivity.skymap.Map, 'create_from_fits',
+                        staticmethod(lambda p: None))
+    monkeypatch.setattr(flux_sensitivity.np, 'loadtxt', lambda *a, **k: None)
+    monkeypatch.setattr(flux_sensitivity.LTCube, 'create_from_obs_time',
+                        staticmethod(lambda t: None))
+    monkeypatch.setattr(flux_sensitivity, 'SensitivityCalc',
+                        DummySensitivityCalc)
+
+    outpath = str(tmp_path / 'sens.fits')
+    flux_sensitivity.run_flux_sensitivity(
+        ltcube=None, galdiff='dummy.fits', isodiff='dummy.txt',
+        glon=0.0, glat=60.0, emin=1E3, emax=1E6, nbin=6,
+        obs_time_yr=10.0, ts_thresh=25.0, min_counts=30.0, output=outpath)
+
+    assert len(seen_min_counts) > 0
+    assert all(mc == 30.0 for mc in seen_min_counts)
+    tab_int = Table.read(outpath, 'INT_FLUX')
+    assert_allclose(tab_int['npred'], 30.0)

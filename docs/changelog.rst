@@ -15,6 +15,8 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 * Fixed ``SensitivityCalc.int_flux_threshold`` computing per-bin ``e2dnde``
   (``ebin_e2dnde``) with the full-range energy center instead of per-bin
   ``self.ectr``.
+* Fixed ``fermipy-flux-sensitivity`` ignoring ``--min_counts`` (using a
+  hard-coded ``3.0``) when building the ``INT_FLUX`` table.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,
