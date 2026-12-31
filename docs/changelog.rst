@@ -8,6 +8,9 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 
 1.5.1 (unreleased)
 ------------------
+* Fixed the vertex amplitude formula in ``fermipy.utils.poly_to_parabola``,
+  which included an extra ``1/(4a)`` term and caused ``curve_fit`` bounds
+  errors for wide TS peaks in ``localize()`` and ``find_sources()`` (#681).
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,

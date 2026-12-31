@@ -918,7 +918,7 @@ def poly_to_parabola(coeff):
     coeff = np.flip(coeff)
     sigma = np.sqrt(1. / np.abs(2.0 * coeff[0]))
     x0 = -coeff[1] / (2 * coeff[0])
-    y0 = (1. - (coeff[1] ** 2 - 4 * coeff[0] * coeff[2])) / (4 * coeff[0])
+    y0 = coeff[2] - coeff[1] ** 2 / (4 * coeff[0])
 
     return x0, sigma, y0
 
