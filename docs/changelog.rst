@@ -25,6 +25,9 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
   ``fermipy-cluster-sources``.
 * Fixed ``fermipy-collect-sources`` opening ``--output`` in text mode instead
   of passing the file path to ``Table.write(..., format='fits')``.
+* Fixed ``fermipy-make-wmap`` using invalid file mode ``'w!'`` for
+  ``--ncomp > 1`` and passing a nonexistent ``alphafile`` to ``gtwtsmap`` for
+  single-component runs.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,

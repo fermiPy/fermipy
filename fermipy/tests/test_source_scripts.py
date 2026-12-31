@@ -43,3 +43,43 @@ def test_collect_sources(tmp_path, monkeypatch):
                                       outfile, '--all_sources', infile, infile])
     collect_sources.main()
     assert len(Table.read(outfile)) == 4
+
+
+@requires_dependency('Fermi ST')
+@pytest.mark.parametrize('ncomp', [1, 2])
+def test_make_weights_map(tmp_path, monkeypatch, ncomp):
+
+    from fermipy.scripts import make_weights_map
+
+    calls = []
+
+    class GtApp(dict):
+
+        def __init__(self, name):
+            self.name = name
+
+        def run(self, **kwargs):
+            calls.append(self)
+
+    hdu = fits.PrimaryHDU(np.zeros((1, 2, 2)))
+    hdu.header.update({'CDELT2': 1.0, 'CTYPE1': 'GLON-AIT', 'CRVAL1': 0.0,
+                       'CRVAL2': 0.0})
+    ebounds = fits.BinTableHDU.from_columns(
+        [fits.Column('E_MIN', 'E', array=[1E5]),
+         fits.Column('E_MAX', 'E', array=[1E6])], name='EBOUNDS')
+    for t in ['', '_00', '_01']:
+        fits.HDUList([hdu, ebounds]).writeto(
+            str(tmp_path / ('ccube%s.fits' % t)))
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(make_weights_map.GtApp, 'GtApp', GtApp)
+    monkeypatch.setattr(sys, 'argv', ['fermipy-make-wmap', '--ncomp',
+                                      str(ncomp)])
+    make_weights_map.main()
+    app = calls[-1]
+    assert app.name == 'gtwtsmap'
+    if ncomp == 1:
+        assert app['alphafile'] == 'none'
+    else:
+        assert app['alphafile'] in [c['outfile'] for c in calls
+                                    if c.name == 'gtalphabkg']
