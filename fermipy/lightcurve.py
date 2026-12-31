@@ -142,7 +142,7 @@ def _process_lc_bin(itime, name, config, basedir, workdir, diff_sources, const_s
             if 'selection' in component:
                 if 'tmin' in component['selection']:
                     component['selection']['tmin'] = time[0]
-                if 'tmin' in component['selection']:
+                if 'tmax' in component['selection']:
                     component['selection']['tmax'] = time[1]
 
 

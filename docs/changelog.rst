@@ -24,6 +24,8 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
   high.
 * Fixed ``GTAnalysis.lightcurve(save_bin_data=False)`` raising
   ``KeyError: 'config'`` when cleaning up a failed time bin.
+* Fixed light-curve bin setup checking ``'tmin'`` instead of ``'tmax'`` when
+  updating per-component ``tmax`` selections.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,
