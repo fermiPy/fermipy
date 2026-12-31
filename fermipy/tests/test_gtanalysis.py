@@ -159,6 +159,33 @@ def test_gtanalysis_fit_newton(create_diffuse_dir, create_draco_analysis):
     assert (np.abs(fit_output0['loglike'] - fit_output1['loglike']) < 0.01)
 
 
+def test_gtanalysis_profile_parameter(create_diffuse_dir, create_draco_analysis):
+    gta = create_draco_analysis
+    gta.load_roi('fit1')
+    name = '4FGL J1725.5+5851'
+    gta.free_sources(False)
+    gta.free_source(name)
+    gta.fit()
+
+    # Compare with a direct scan of the index
+    idx = gta.like.par_index(name, 'Index')
+    val = gta.like[idx].getValue()
+    xvals = np.linspace(1.6, 2.5, 5)
+    loglike = []
+    for x in xvals:
+        gta.like[idx] = x
+        gta.like.syncSrcParams(name)
+        loglike += [-gta.like()]
+    gta.like[idx] = val
+    gta.like.syncSrcParams(name)
+
+    o = gta.profile(name, 'Index', xvals=xvals)
+    assert_allclose(o['loglike'], loglike, atol=1E-3)
+    assert_allclose(gta.like[idx].getValue(), val)
+    o = gta.profile(name, 'Index')
+    assert_allclose(np.max(o['dloglike']), 0.0, atol=0.05)
+
+
 def test_gtanalysis_tsmap(create_diffuse_dir, create_draco_analysis):
     gta = create_draco_analysis
     gta.load_roi('fit1')

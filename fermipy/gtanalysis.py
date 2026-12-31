@@ -2681,11 +2681,12 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
         # Find the source
         name = self.roi.get_source_by_name(name).name
 
-        par = self.like.normPar(name)
-        parName = self.like.normPar(name).getName()
+        normPar = self.like.normPar(name)
+        is_norm = parName == normPar.getName()
         idx = self.like.par_index(name, parName)
-        bounds = self.like.model[idx].getBounds()
-        value = self.like.model[idx].getValue()
+        par = self.like.model[idx]
+        bounds = par.getBounds()
+        value = par.getValue()
         loge_bounds = self.loge_bounds
 
         optimizer = kwargs.get('optimizer', self.config['optimizer'])
@@ -2694,7 +2695,7 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
             saved_state = self._latch_state()
 
         # If parameter is fixed temporarily free it
-        par.setFree(True)
+        self.like[idx].setFree(True)
         if optimizer['optimizer'] == 'NEWTON':
             self._create_fitcache()
 
@@ -2709,7 +2710,13 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
 
             err = par.error()
             val = par.getValue()
-            if err <= 0 or val <= 3 * err:
+            if not is_norm:
+                xlo, xhi = bounds
+                if err > 0:
+                    xlo = max(xlo, val - 5.0 * err)
+                    xhi = min(xhi, val + 5.0 * err)
+                xvals = np.linspace(xlo, xhi, 51)
+            elif err <= 0 or val <= 3 * err:
                 xvals = 10 ** np.linspace(-2.0, 2.0, 51)
                 if val < xvals[0]:
                     xvals = np.insert(xvals, val, 0)
@@ -2767,11 +2774,9 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
                                         10 ** loge_bounds[1])
             eflux = self.like[name].energyFlux(10 ** loge_bounds[0],
                                                10 ** loge_bounds[1])
-            prefactor = self.like[idx]
-
             o['dloglike'][i] = loglike1 - loglike0
             o['loglike'][i] = loglike1
-            o['dnde'][i] = prefactor.getTrueValue()
+            o['dnde'][i] = self.like.normPar(name).getTrueValue()
             o['flux'][i] = flux
             o['eflux'][i] = eflux
 
