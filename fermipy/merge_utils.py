@@ -174,18 +174,16 @@ def merge_wcs_counts_cubes(filelist):
         fin = fits.open(filename)
         sys.stdout.write('.')
         sys.stdout.flush()
-        if i == 0:
-            out_prim = update_primary(fin[0], out_prim)
-            out_ebounds = update_ebounds(fin["EBOUNDS"], out_ebounds)
+        date_end = fin[0].header['DATE-END']
+        out_prim = update_primary(fin[0], out_prim)
+        out_ebounds = update_ebounds(fin["EBOUNDS"], out_ebounds)
         (gti_data, exposure, tstop) = extract_gti_data(fin["GTI"])
         datalist_gti.append(gti_data)
         exposure_sum += exposure
         ngti[i] = len(gti_data)
         if i == 0:
             first = fin
-        elif i == nfiles - 1:
-            date_end = fin[0].header['DATE-END']
-        else:
+        elif i < nfiles - 1:
             fin.close()
 
     out_gti = merge_all_gti_data(datalist_gti, ngti, first['GTI'])
@@ -238,14 +236,11 @@ def merge_hpx_counts_cubes(filelist):
         except KeyError:
             pass
 
+        date_end = fin[0].header.get('DATE-END', None)
+
         if i == 0:
             first = fin
-        elif i == nfiles - 1:
-            try:
-                date_end = fin[0].header['DATE-END']
-            except KeyError:
-                date_end = None
-        else:
+        elif i < nfiles - 1:
             fin.close()
 
     out_skymap_hdu = out_skymap.create_image_hdu("SKYMAP")

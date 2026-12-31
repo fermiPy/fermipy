@@ -8,6 +8,10 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 
 1.5.1 (unreleased)
 ------------------
+* Fixed ``fermipy-coadd`` (``fermipy.merge_utils.merge_wcs_counts_cubes``)
+  only keeping counts and checking ``EBOUNDS`` from the first WCS counts cube
+  while summing GTIs and exposure from all input files, and fixed
+  ``UnboundLocalError`` on ``date_end`` for single-file inputs.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,
