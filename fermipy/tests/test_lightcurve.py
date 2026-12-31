@@ -15,6 +15,19 @@ except ImportError:
 pytestmark = requires_dependency('Fermi ST')
 
 
+def test_make_time_bins():
+
+    tmin = 239557417.
+    binsz = 86400. * 30.4375
+    for nbin in range(1, 200):
+        t = lightcurve._make_time_bins(tmin, tmin + nbin * binsz, binsz)
+        assert len(t) == nbin + 1
+        assert_allclose(np.diff(t), binsz)
+
+    t = lightcurve._make_time_bins(0., 25., 10.)
+    assert_allclose(t, [0., 10., 20., 25.])
+
+
 def test_failed_bin_returns_config(tmpdir, monkeypatch):
 
     class GTAnalysisFail(object):

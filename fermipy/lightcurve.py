@@ -243,6 +243,17 @@ def _process_lc_bin(itime, name, config, basedir, workdir, diff_sources, const_s
     return o
 
 
+def _make_time_bins(tmin, tmax, binsz):
+    """Split the interval [tmin,tmax] into bins of size binsz.  The last
+    bin is shorter if the interval is not a multiple of binsz."""
+
+    # The tolerance prevents an extra bin with a width of zero from rounding
+    nbins = max(int(np.ceil((tmax - tmin) / binsz - 1E-6)), 1)
+    times = tmin + binsz * np.arange(nbins + 1)
+    times[-1] = tmax
+    return times
+
+
 def calcTS_var(loglike, loglike_const, flux_err, flux_const, systematic, fit_success):
     # calculates variability according to Eq. 4 in 2FGL
     # including correction using non-numbered Eq. following Eq. 4
@@ -386,11 +397,9 @@ class LightCurve(object):
             times = np.linspace(self.tmin, self.tmax,
                                 kwargs['nbins'] + 1)
         else:
-            times = np.arange(self.tmin, self.tmax,
-                              kwargs['binsz'])
-            times = np.append( times, self.tmax ) #np.arange never includes the end point
-            
-            if times[-1] - times[-2] < kwargs['binsz']:
+            times = _make_time_bins(self.tmin, self.tmax, kwargs['binsz'])
+
+            if times[-1] - times[-2] < (1.0 - 1E-6) * kwargs['binsz']:
                 self.logger.warning(f"Last lightcurve bin ({times[-1] - times[-2]} s) is shorter than nominal ({kwargs['binsz']} s).")
 
         diff_sources = [s.name for s in self.roi.sources if s.diffuse]
