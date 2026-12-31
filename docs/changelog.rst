@@ -20,6 +20,9 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 * Fixed ``fermipy-intensity-map`` and ``fermipy.diffuse.residual_cr`` calling
   ``ud_grade(..., preserve_counts=True)`` on exposure cubes, which summed
   exposure across sub-pixels instead of averaging it.
+* Fixed Python 3 incompatibilities, binary FITS handling, ``--clobber``, and
+  the missing ``sigma_vect`` argument for ``--sigma`` in
+  ``fermipy-cluster-sources``.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,

@@ -221,15 +221,13 @@ def make_clusters(span_tree, cut_value):
 
         working = False
         rev_dict = make_rev_dict_unique(match_dict)
-        k_sort = rev_dict.keys()
-        k_sort.sort()
+        k_sort = sorted(rev_dict.keys())
         for k in k_sort:
             v = rev_dict[k]
             # Multiple mappings
             if len(v) > 1:
                 working = True
-                v_sort = v.keys()
-                v_sort.sort()
+                v_sort = sorted(v.keys())
                 cluster_idx = v_sort[0]
                 for vv in v_sort[1:]:
                     try:
@@ -250,7 +248,7 @@ def make_clusters(span_tree, cut_value):
     # Convert to a int:list dictionary
     cdict = {}
     for k, v in match_dict.items():
-        cdict[k] = v.keys()
+        cdict[k] = list(v.keys())
 
     # make the reverse dictionary
     rdict = make_reverse_dict(cdict)
@@ -538,7 +536,7 @@ def filter_and_copy_table(tab, to_remove):
 def make_match_hist(match_dict, match_cut, nbins=50):
     """
     """
-    hist = np.histogram(match_dict.values(), nbins, (0., match_cut))
+    hist = np.histogram(list(match_dict.values()), nbins, (0., match_cut))
     return hist
 
 
@@ -560,9 +558,9 @@ def main():
     description = "Collect all the new source"
 
     parser = argparse.ArgumentParser(usage=usage, description=description)
-    parser.add_argument('--input', type=argparse.FileType('r'),
+    parser.add_argument('--input', type=str,
                         help='Input fits file.')
-    parser.add_argument('--output', type=argparse.FileType('w'),
+    parser.add_argument('--output', type=str,
                         help='Output file.')
     parser.add_argument('--dist', type=float, default=None,
                         help="Maximum clustering distance (degrees)")
@@ -618,7 +616,7 @@ def main():
         matchDict = find_matches_by_distance(cvects, dict_match_cut)
     else:
         sigma_vect = tab['loc_err'].data
-        matchDict = find_matches_by_sigma(cvects, match_cut)
+        matchDict = find_matches_by_sigma(cvects, sigma_vect, match_cut)
 
     # Make a histogram of the match measure
     matchHist = make_match_hist(matchDict, match_cut)
@@ -649,7 +647,7 @@ def main():
     rename_dict = make_rename_dict(rev_dict, src_names)
 
     # Copy the table, filtering out the duplicates
-    to_remove = rev_dict.keys()
+    to_remove = list(rev_dict.keys())
     if args.remove_duplicates:
         out_tab = filter_and_copy_table(tab, to_remove)
     else:
@@ -668,7 +666,7 @@ def main():
 
     # Write the output
     if args.output:
-        out_tab.write(args.output, format='fits')
+        out_tab.write(args.output, format='fits', overwrite=args.clobber)
 
 
 if __name__ == "__main__":
