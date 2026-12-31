@@ -104,7 +104,7 @@ def main():
     description = "Collect multiple source files into a single FITS file."
 
     parser = argparse.ArgumentParser(usage=usage, description=description)
-    parser.add_argument('--output', type=argparse.FileType('w'), help='Output FITS file.',
+    parser.add_argument('--output', type=str, help='Output FITS file.',
                         required=True)
     parser.add_argument('--clobber', action='store_true',
                         help='Overwrite output file.')

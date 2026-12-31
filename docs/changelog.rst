@@ -23,6 +23,8 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 * Fixed Python 3 incompatibilities, binary FITS handling, ``--clobber``, and
   the missing ``sigma_vect`` argument for ``--sigma`` in
   ``fermipy-cluster-sources``.
+* Fixed ``fermipy-collect-sources`` opening ``--output`` in text mode instead
+  of passing the file path to ``Table.write(..., format='fits')``.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,

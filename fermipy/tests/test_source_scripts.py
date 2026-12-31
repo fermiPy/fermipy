@@ -31,3 +31,15 @@ def test_cluster_sources(tmp_path, monkeypatch, opts):
                                                  '--clobber'])
     cluster_sources.main()
     assert [str(t) for t in Table.read(outfile)['Source_Name']] == ['b', 'c']
+
+
+def test_collect_sources(tmp_path, monkeypatch):
+
+    roi = ROIModel({'catalogs': [], 'sources': [
+        {'name': 'PS A', 'ra': 1., 'dec': 2.}, {'name': 'B', 'ra': 3., 'dec': 2.}]})
+    infile, outfile = str(tmp_path / 'in.fits'), str(tmp_path / 'out.fits')
+    roi.create_table().write(infile)
+    monkeypatch.setattr(sys, 'argv', ['fermipy-collect-sources', '--output',
+                                      outfile, '--all_sources', infile, infile])
+    collect_sources.main()
+    assert len(Table.read(outfile)) == 4
