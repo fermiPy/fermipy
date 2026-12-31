@@ -17,6 +17,8 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 * Fixed ``GTAnalysis.profile(logemin=..., logemax=...)`` leaving the analysis
   in the restricted energy range instead of restoring the original bounds, and
   fixed swapped arguments to ``np.insert`` in its default scan grid.
+* Fixed ``GTAnalysis.extension(fit_ebin=True)`` returning empty energy-bin
+  arrays when ``loge_bins`` is left at its default value.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,

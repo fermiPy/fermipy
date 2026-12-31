@@ -127,7 +127,10 @@ class ExtensionFit(object):
         tsmap_fitter = kwargs.get('tsmap_fitter', 'tsmap')
         update = kwargs['update']
         sqrt_ts_threshold = kwargs['sqrt_ts_threshold']
-        log_energies = np.array( kwargs.get('loge_bins', self.log_energies) )
+        log_energies = kwargs.get('loge_bins', None)
+        if log_energies is None or len(log_energies) == 0:
+            log_energies = self.log_energies
+        log_energies = np.array(log_energies)
         enumbins = np.max( [len(log_energies) - 1, 0] )
 
         if kwargs['psf_scale_fn']:

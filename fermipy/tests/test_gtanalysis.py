@@ -368,6 +368,20 @@ def test_gtanalysis_add_source_edisp(create_diffuse_dir,
 
 
 #@requires_git_version('02-00-00')
+def test_gtanalysis_extension_ebin_default_bins(create_diffuse_dir, create_draco_analysis):
+    gta = create_draco_analysis
+    gta.load_roi('fit1')
+    name = '4FGL J1725.5+5851'
+    gta.free_sources(False)
+    gta.free_source(name)
+    o = gta.extension(name, fit_ebin=True, reoptimize=False,
+                      update=False, make_plots=False, write_fits=False,
+                      write_npy=False)
+    assert len(o['ebin_ts_ext']) == gta.enumbins
+    assert_allclose(o['ebin_e_min'], gta.energies[:-1])
+    assert_allclose(o['ebin_dloglike'][:, 0], 0.0, atol=0.1)
+
+
 def test_gtanalysis_find_sources(create_diffuse_dir, create_draco_analysis):
     gta = create_draco_analysis
     gta.load_roi('fit1')
