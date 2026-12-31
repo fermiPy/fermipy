@@ -8,6 +8,26 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 
 1.5.1 (unreleased)
 ------------------
+* Fixed negative parameter errors for negative-scale spectral parameters (such
+  as power-law ``Index``) in ``model_utils.pars_dict_to_vectors`` and
+  ``GTAnalysis.set_parameter``, and fixed error rescaling in
+  ``model_utils.make_parameter_dict``.
+* Fixed ``GTAnalysis.profile()`` ignoring the requested ``parName`` and always
+  scanning the source normalization parameter.
+* Fixed ``GTAnalysis.profile(logemin=..., logemax=...)`` leaving the analysis
+  in the restricted energy range instead of restoring the original bounds, and
+  fixed swapped arguments to ``np.insert`` in its default scan grid.
+* Fixed ``GTAnalysis.extension(fit_ebin=True)`` returning empty energy-bin
+  arrays when ``loge_bins`` is left at its default value.
+* Fixed ``GTAnalysis.extension(fit_ebin=True, reoptimize=True)`` not refitting
+  the point-source hypothesis in each energy bin, which biased ``ebin_ts_ext``
+  high.
+* Fixed ``GTAnalysis.lightcurve(save_bin_data=False)`` raising
+  ``KeyError: 'config'`` when cleaning up a failed time bin.
+* Fixed light-curve bin setup checking ``'tmin'`` instead of ``'tmax'`` when
+  updating per-component ``tmax`` selections.
+* Fixed ``GTAnalysis.lightcurve(binsz=...)`` adding a spurious zero-width
+  trailing bin from ``np.arange`` floating-point rounding.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,

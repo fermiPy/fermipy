@@ -159,6 +159,47 @@ def test_gtanalysis_fit_newton(create_diffuse_dir, create_draco_analysis):
     assert (np.abs(fit_output0['loglike'] - fit_output1['loglike']) < 0.01)
 
 
+def test_gtanalysis_profile_parameter(create_diffuse_dir, create_draco_analysis):
+    gta = create_draco_analysis
+    gta.load_roi('fit1')
+    name = '4FGL J1725.5+5851'
+    gta.free_sources(False)
+    gta.free_source(name)
+    gta.fit()
+
+    # Compare with a direct scan of the index
+    idx = gta.like.par_index(name, 'Index')
+    val = gta.like[idx].getValue()
+    xvals = np.linspace(1.6, 2.5, 5)
+    loglike = []
+    for x in xvals:
+        gta.like[idx] = x
+        gta.like.syncSrcParams(name)
+        loglike += [-gta.like()]
+    gta.like[idx] = val
+    gta.like.syncSrcParams(name)
+
+    o = gta.profile(name, 'Index', xvals=xvals)
+    assert_allclose(o['loglike'], loglike, atol=1E-3)
+    assert_allclose(gta.like[idx].getValue(), val)
+    o = gta.profile(name, 'Index')
+    assert_allclose(np.max(o['dloglike']), 0.0, atol=0.05)
+
+
+def test_gtanalysis_profile_energy_range(create_diffuse_dir, create_draco_analysis):
+    gta = create_draco_analysis
+    gta.load_roi('fit1')
+    name = '4FGL J1725.5+5851'
+    gta.free_sources(False)
+    gta.free_source(name)
+
+    # The energy range must be restored
+    loge_bounds = np.copy(gta.loge_bounds)
+    gta.profile(name, 'Prefactor', logemin=3.25, logemax=3.5,
+                xvals=np.array([0.5, 1.0]))
+    assert_allclose(gta.loge_bounds, loge_bounds)
+
+
 def test_gtanalysis_tsmap(create_diffuse_dir, create_draco_analysis):
     gta = create_draco_analysis
     gta.load_roi('fit1')
@@ -327,6 +368,33 @@ def test_gtanalysis_add_source_edisp(create_diffuse_dir,
 
 
 #@requires_git_version('02-00-00')
+def test_gtanalysis_extension_ebin_default_bins(create_diffuse_dir, create_draco_analysis):
+    gta = create_draco_analysis
+    gta.load_roi('fit1')
+    name = '4FGL J1725.5+5851'
+    gta.free_sources(False)
+    gta.free_source(name)
+    o = gta.extension(name, fit_ebin=True, reoptimize=False,
+                      update=False, make_plots=False, write_fits=False,
+                      write_npy=False)
+    assert len(o['ebin_ts_ext']) == gta.enumbins
+    assert_allclose(o['ebin_e_min'], gta.energies[:-1])
+    assert_allclose(o['ebin_dloglike'][:, 0], 0.0, atol=0.1)
+
+
+def test_gtanalysis_extension_ebin_reoptimize(create_diffuse_dir, create_draco_analysis):
+    gta = create_draco_analysis
+    gta.load_roi('fit1')
+    name = '4FGL J1725.5+5851'
+    gta.free_sources(False)
+    gta.free_source(name)
+    o = gta.extension(name, fit_ebin=True, reoptimize=True,
+                      update=False, make_plots=False, write_fits=False,
+                      write_npy=False)
+    # A width of zero is equivalent to the point-source hypothesis
+    assert_allclose(o['ebin_dloglike'][:, 0], 0.0, atol=0.1)
+
+
 def test_gtanalysis_find_sources(create_diffuse_dir, create_draco_analysis):
     gta = create_draco_analysis
     gta.load_roi('fit1')

@@ -142,7 +142,7 @@ def _process_lc_bin(itime, name, config, basedir, workdir, diff_sources, const_s
             if 'selection' in component:
                 if 'tmin' in component['selection']:
                     component['selection']['tmin'] = time[0]
-                if 'tmin' in component['selection']:
+                if 'tmax' in component['selection']:
                     component['selection']['tmax'] = time[1]
 
 
@@ -169,7 +169,7 @@ def _process_lc_bin(itime, name, config, basedir, workdir, diff_sources, const_s
         print('Analysis failed in time range %i %i' %
               (time[0], time[1]))
         print(sys.exc_info())
-        return {'fit_success': False}
+        return {'fit_success': False, 'config': config}
 
     gta._lck_params = lck_params
     # Recompute source map for source of interest and sources within 3 deg
@@ -241,6 +241,17 @@ def _process_lc_bin(itime, name, config, basedir, workdir, diff_sources, const_s
 
     gta.logger.info('Finished time range %i %i' % (time[0], time[1]))
     return o
+
+
+def _make_time_bins(tmin, tmax, binsz):
+    """Split the interval [tmin,tmax] into bins of size binsz.  The last
+    bin is shorter if the interval is not a multiple of binsz."""
+
+    # The tolerance prevents an extra bin with a width of zero from rounding
+    nbins = max(int(np.ceil((tmax - tmin) / binsz - 1E-6)), 1)
+    times = tmin + binsz * np.arange(nbins + 1)
+    times[-1] = tmax
+    return times
 
 
 def calcTS_var(loglike, loglike_const, flux_err, flux_const, systematic, fit_success):
@@ -386,11 +397,9 @@ class LightCurve(object):
             times = np.linspace(self.tmin, self.tmax,
                                 kwargs['nbins'] + 1)
         else:
-            times = np.arange(self.tmin, self.tmax,
-                              kwargs['binsz'])
-            times = np.append( times, self.tmax ) #np.arange never includes the end point
-            
-            if times[-1] - times[-2] < kwargs['binsz']:
+            times = _make_time_bins(self.tmin, self.tmax, kwargs['binsz'])
+
+            if times[-1] - times[-2] < (1.0 - 1E-6) * kwargs['binsz']:
                 self.logger.warning(f"Last lightcurve bin ({times[-1] - times[-2]} s) is shorter than nominal ({kwargs['binsz']} s).")
 
         diff_sources = [s.name for s in self.roi.sources if s.diffuse]
@@ -461,7 +470,8 @@ class LightCurve(object):
             
             #delete temporary data products
             if not kwargs.get('save_bin_data', False):
-                shutil.rmtree(next_fit['config']['fileio']['outdir'])
+                shutil.rmtree(next_fit['config']['fileio']['outdir'],
+                              ignore_errors=True)
 
             if not next_fit['fit_success']:
                 self.logger.error(

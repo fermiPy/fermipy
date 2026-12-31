@@ -176,11 +176,12 @@ def make_parameter_dict(pdict, fixed_par=False, rescale=True,
     o.setdefault('scale', 1.0)
 
     if rescale:
+        scale0 = o['scale']
         value, scale = utils.scale_parameter(o['value'] * o['scale'])
         o['value'] = np.abs(value) * np.sign(o['value'])
         o['scale'] = np.abs(scale) * np.sign(o['scale'])
         if 'error' in o:
-            o['error'] /= np.abs(scale)
+            o['error'] *= np.abs(scale0 / scale)
 
     if update_bounds:
         o['min'] = o['value'] * 1E-3
@@ -233,9 +234,9 @@ def pars_dict_to_vectors(function_name, pars_dict):
     for i, p in enumerate(par_names):
 
         value = pars_dict[p]['value'] * pars_dict[p]['scale']
-        scale = pars_dict[p]['error'] * pars_dict[p]['scale']
+        error = pars_dict[p]['error'] * np.abs(pars_dict[p]['scale'])
         o['param_names'][i] = p
         o['param_values'][i] = value
-        o['param_errors'][i] = scale
+        o['param_errors'][i] = error
 
     return o
