@@ -1819,7 +1819,7 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
             current_bounds[0] = min(current_bounds[0], value / scale)
             current_bounds[1] = max(current_bounds[1], value / scale)
             if error is not None:
-                error = error / scale
+                error = error / np.abs(scale)
         else:
             current_bounds[0] = min(current_bounds[0], value)
             current_bounds[1] = max(current_bounds[1], value)
