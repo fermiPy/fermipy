@@ -634,7 +634,10 @@ class SourceFind(object):
         saved_state.restore()
         self.free_norm(name, loglevel=logging.DEBUG)
 
+        # Use double precision, since the total log-likelihood is stored in
+        # the map before the value for the null hypothesis is subtracted
         lnlmap = WcsNDMap.create(skydir=skydir, binsz=scan_cdelt, npix=(nstep, nstep),
+                                 dtype='float64',
                                  frame=wcs_utils.coordsys_to_frame(wcs_utils.get_coordsys(self.geom.wcs)))
 
         src = self.roi.copy_source(name)

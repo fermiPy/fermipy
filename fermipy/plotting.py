@@ -244,7 +244,8 @@ def plot_error_ellipse(fit, xy, cdelt, **kwargs):
     sigma = fit['pos_err']
     sigmax = fit['pos_err_semimajor']
     sigmay = fit['pos_err_semiminor']
-    theta = fit['pos_angle']
+    # Angle from the longitude axis of the map
+    theta = np.degrees(fit['theta'])
     radius = fit[colname]
     e0 = Ellipse(xy=(float(xy[0]), float(xy[1])),
                  width=2.0 * sigmax / cdelt[0] * radius / sigma,
@@ -1588,9 +1589,9 @@ class AnalysisPlotter(fermipy.config.Configurable):
         plot_error_ellipse(fit_init, peak_pix, cdelt, edgecolor='lime',
                            color='lime', colname='pos_r99', linestyle=':')
 
-        plot_error_ellipse(loc, scan_pix, cdelt, edgecolor='w',
+        plot_error_ellipse(loc['fit_scan'], scan_pix, cdelt, edgecolor='w',
                            color='w', colname='pos_r68', label='68% Uncertainty')
-        plot_error_ellipse(loc, scan_pix, cdelt, edgecolor='w',
+        plot_error_ellipse(loc['fit_scan'], scan_pix, cdelt, edgecolor='w',
                            color='w', colname='pos_r99', label='99% Uncertainty',
                            linestyle='--')
 
@@ -1638,9 +1639,9 @@ class AnalysisPlotter(fermipy.config.Configurable):
                      marker='x', color='w', path_effects=[path_effect],
                      label='New Position')
 
-        plot_error_ellipse(loc, scan_pix, cdelt, edgecolor='w',
+        plot_error_ellipse(loc['fit_scan'], scan_pix, cdelt, edgecolor='w',
                            color='w', colname='pos_r68', label=r'68% Uncertainty')
-        plot_error_ellipse(loc, scan_pix, cdelt, edgecolor='w',
+        plot_error_ellipse(loc['fit_scan'], scan_pix, cdelt, edgecolor='w',
                            color='w', colname='pos_r99', label=r'99% Uncertainty',
                            linestyle='--')
 
