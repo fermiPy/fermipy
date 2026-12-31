@@ -116,3 +116,24 @@ def test_flux_sensitivity_script(create_diffuse_dir, tmpdir):
                                   1.96615495e-11, 1.60323578e-11, 1.27440221e-11, 1.11360816e-11,
                                   9.19157532e-12, 8.39957289e-12, 7.37949945e-12, 6.83355191e-12]),
                     rtol=3E-3)
+
+
+def test_int_flux_threshold_ebin_e2dnde():
+
+    scalc = SensitivityCalc.__new__(SensitivityCalc)
+    scalc._ebins = 10**np.linspace(3.0, 6.0, 7)
+    scalc._ectr = np.sqrt(scalc._ebins[:-1] * scalc._ebins[1:])
+
+    def fake_compute_counts(skydir, fn, ebins=None):
+        nb = len(scalc._ebins) - 1 if ebins is None else len(ebins) - 1
+        sig = np.ones((1, nb, 10, 1))
+        bkg = np.full((1, nb, 10, 1), 10.0)
+        return sig, bkg, None
+
+    scalc.compute_counts = fake_compute_counts
+    c = SkyCoord(0.0, 60.0, unit='deg', frame='galactic')
+    fn = spectrum.PowerLaw([1E-13, -2.0], scale=10**3.5)
+    o = scalc.int_flux_threshold(c, fn, 25.0, 3.0)
+
+    assert_allclose(o['bins']['e2dnde'],
+                    o['bins']['e_ref']**2 * o['bins']['dnde'], rtol=1E-6)

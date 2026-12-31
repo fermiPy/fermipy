@@ -12,6 +12,9 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
   only keeping counts and checking ``EBOUNDS`` from the first WCS counts cube
   while summing GTIs and exposure from all input files, and fixed
   ``UnboundLocalError`` on ``date_end`` for single-file inputs.
+* Fixed ``SensitivityCalc.int_flux_threshold`` computing per-bin ``e2dnde``
+  (``ebin_e2dnde``) with the full-range energy center instead of per-bin
+  ``self.ectr``.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,
