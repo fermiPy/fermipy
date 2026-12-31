@@ -105,7 +105,6 @@ def fit_error_ellipse(tsmap, xy=None, dpix=3, zmin=None):
         o['pos_err_semiminor'] = sigmay
         o['theta'] = np.fmod(2 * np.pi + theta, np.pi)
 
-    o['pos_angle'] = np.degrees(o['theta'])
     o['pos_err'] = sigma
     o['pos_r68'] = r68
     o['pos_r95'] = r95
@@ -129,6 +128,7 @@ def fit_error_ellipse(tsmap, xy=None, dpix=3, zmin=None):
         cel_cov = utils.ellipse_to_cov(o['pos_err_semimajor'],
                                        o['pos_err_semiminor'],
                                        o['theta'] + theta_cel)
+        theta_maj_cel = o['theta'] + theta_cel
 
     else:
         cel_cov = utils.ellipse_to_cov(o['pos_err_semimajor'],
@@ -138,6 +138,12 @@ def fit_error_ellipse(tsmap, xy=None, dpix=3, zmin=None):
         gal_cov = utils.ellipse_to_cov(o['pos_err_semimajor'],
                                        o['pos_err_semiminor'],
                                        o['theta'] + theta_gal)
+        theta_maj_cel = o['theta']
+
+    # The angle theta is measured from the longitude axis of the map toward
+    # the latitude axis.  The position angle follows the IAU convention (from
+    # celestial north toward increasing RA).
+    o['pos_angle'] = np.mod(90. - np.degrees(theta_maj_cel), 180.)
 
     o['pos_gal_cov'] = gal_cov
     o['pos_cel_cov'] = cel_cov

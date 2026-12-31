@@ -660,7 +660,7 @@ localize_output = OrderedDict((
                            '1-sigma uncertainty (deg) along major axis of uncertainty ellipse.', float)),
     ('pos_err_semiminor', (np.nan,
                            '1-sigma uncertainty (deg) along minor axis of uncertainty ellipse.', float)),
-    ('pos_angle', (np.nan, 'Position angle of uncertainty ellipse with respect to major axis.', float)),
+    ('pos_angle', (np.nan, 'Position angle (deg) of the major axis of the uncertainty ellipse, measured from celestial north toward increasing RA.', float)),
     ('pos_ecc', (np.nan,
                  'Eccentricity of uncertainty ellipse defined as sqrt(1-b**2/a**2).', float)),
     ('pos_ecc2', (np.nan,

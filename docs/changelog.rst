@@ -14,6 +14,10 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 * Fixed ``fermipy.sourcefind_utils.fit_error_ellipse`` passing untransposed
   ``tsmap.data`` to ``get_region_mask`` in the failed-fit fallback, which
   raised ``IndexError`` on non-square maps or masked the wrong region (#681).
+* Fixed ``pos_angle`` (and ``Conf_68_PosAng`` / ``Conf_95_PosAng``) in
+  ``fermipy.sourcefind_utils.fit_error_ellipse`` to report the IAU position
+  angle measured from celestial north through east regardless of map frame,
+  and updated ``plot_error_ellipse`` to use the map-frame ``theta`` (#642).
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,
