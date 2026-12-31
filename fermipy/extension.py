@@ -406,16 +406,28 @@ class ExtensionFit(object):
         reoptimize = kwargs.pop('reoptimize', True)
 
         src = self.roi.copy_source(name)
+        saved_state = LikelihoodState(self.like)
+        # See the NOTE in _scan_extension_fast
         self.set_source_morphology(name, spatial_model='PointSource',
-                                   use_pylike=False,
+                                   use_pylike=(reoptimize and
+                                               use_pylike_srcmap_workaround(self.logger)),
                                    psf_scale_fn=psf_scale_fn)
+
+        # The point-source hypothesis must be treated in the same way as
+        # the extended one in _scan_extension_fast_ebin
+        self.free_norm(name)
 
         for i, (logemin, logemax) in enumerate(zip(np.log10(o.ebin_e_min),
                                                 np.log10(o.ebin_e_max))):
 
             self.set_energy_range(logemin, logemax)
-            o.ebin_loglike_ptsrc[i] = -self.like()
+            if reoptimize:
+                fit_output = self._fit(loglevel=logging.DEBUG, **optimizer)
+                o.ebin_loglike_ptsrc[i] = fit_output['loglike']
+            else:
+                o.ebin_loglike_ptsrc[i] = -self.like()
 
+        saved_state.restore()
         self.set_energy_range(self.log_energies[0], self.log_energies[-1])
         self.set_source_morphology(name, spatial_model=src['SpatialModel'],
                                    spatial_pars=src.spatial_pars,

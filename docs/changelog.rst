@@ -19,6 +19,9 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
   fixed swapped arguments to ``np.insert`` in its default scan grid.
 * Fixed ``GTAnalysis.extension(fit_ebin=True)`` returning empty energy-bin
   arrays when ``loge_bins`` is left at its default value.
+* Fixed ``GTAnalysis.extension(fit_ebin=True, reoptimize=True)`` not refitting
+  the point-source hypothesis in each energy bin, which biased ``ebin_ts_ext``
+  high.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,
