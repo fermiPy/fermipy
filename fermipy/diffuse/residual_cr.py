@@ -79,12 +79,12 @@ class ResidualCR(Link):
         if hpx_order == bexpcube_clean.hpx.order:
             bexpcube_clean_at_order = bexpcube_clean
         else:
-            bexpcube_clean_at_order = bexpcube_clean.ud_grade(hpx_order, preserve_counts=True)
+            bexpcube_clean_at_order = bexpcube_clean.ud_grade(hpx_order, preserve_counts=False)
 
         if hpx_order == bexpcube_dirty.hpx.order:
             bexpcube_dirty_at_order = bexpcube_dirty
         else:
-            bexpcube_dirty_at_order = bexpcube_dirty.ud_grade(hpx_order, preserve_counts=True)
+            bexpcube_dirty_at_order = bexpcube_dirty.ud_grade(hpx_order, preserve_counts=False)
 
         if ccube_dirty_at_order.hpx.nest != ccube_clean.hpx.nest:
             ccube_dirty_at_order = ccube_dirty_at_order.swap_scheme()
