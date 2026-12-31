@@ -186,6 +186,20 @@ def test_gtanalysis_profile_parameter(create_diffuse_dir, create_draco_analysis)
     assert_allclose(np.max(o['dloglike']), 0.0, atol=0.05)
 
 
+def test_gtanalysis_profile_energy_range(create_diffuse_dir, create_draco_analysis):
+    gta = create_draco_analysis
+    gta.load_roi('fit1')
+    name = '4FGL J1725.5+5851'
+    gta.free_sources(False)
+    gta.free_source(name)
+
+    # The energy range must be restored
+    loge_bounds = np.copy(gta.loge_bounds)
+    gta.profile(name, 'Prefactor', logemin=3.25, logemax=3.5,
+                xvals=np.array([0.5, 1.0]))
+    assert_allclose(gta.loge_bounds, loge_bounds)
+
+
 def test_gtanalysis_tsmap(create_diffuse_dir, create_draco_analysis):
     gta = create_draco_analysis
     gta.load_roi('fit1')

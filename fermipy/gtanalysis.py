@@ -2687,7 +2687,7 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
         par = self.like.model[idx]
         bounds = par.getBounds()
         value = par.getValue()
-        loge_bounds = self.loge_bounds
+        loge_bounds_init = np.copy(self.loge_bounds)
 
         optimizer = kwargs.get('optimizer', self.config['optimizer'])
 
@@ -2719,7 +2719,7 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
             elif err <= 0 or val <= 3 * err:
                 xvals = 10 ** np.linspace(-2.0, 2.0, 51)
                 if val < xvals[0]:
-                    xvals = np.insert(xvals, val, 0)
+                    xvals = np.insert(xvals, 0, val)
             else:
                 xvals = np.linspace(0, 1, 25)
                 xvals = np.concatenate((-1.0 * xvals[1:][::-1], xvals))
@@ -2803,7 +2803,7 @@ class GTAnalysis(fermipy.config.Configurable, sed.SEDGenerator,
 
         self.like[idx].setBounds(*bounds)
         if logemin is not None or logemax is not None:
-            self.set_energy_range(*loge_bounds)
+            self.set_energy_range(*loge_bounds_init)
 
         return o
 

@@ -14,6 +14,9 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
   ``model_utils.make_parameter_dict``.
 * Fixed ``GTAnalysis.profile()`` ignoring the requested ``parName`` and always
   scanning the source normalization parameter.
+* Fixed ``GTAnalysis.profile(logemin=..., logemax=...)`` leaving the analysis
+  in the restricted energy range instead of restoring the original bounds, and
+  fixed swapped arguments to ``np.insert`` in its default scan grid.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,
