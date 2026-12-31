@@ -36,3 +36,25 @@ def test_fit_error_ellipse_wide_peak(sigma):
     assert o['fit_success']
     assert_allclose(o['pos_err'], 0.02 * sigma, rtol=0.02)
     assert_allclose(o['zoffset'], 25.0, rtol=1E-3)
+
+
+def test_fit_error_ellipse_failed_fit_asymmetric_map(monkeypatch):
+
+    # The fallback for failed fits must not mix up the map axes
+    fit_parabola = utils.fit_parabola
+
+    def fit_fail(*args, **kwargs):
+        o = fit_parabola(*args, **kwargs)
+        o['fit_success'] = False
+        return o
+
+    monkeypatch.setattr(utils, 'fit_parabola', fit_fail)
+
+    m = make_tsmap((22, 21), 4.0, x0=10.4)
+    o = fit_error_ellipse(m, dpix=2)
+    assert not o['fit_success']
+    assert o['xpix'] == 21
+
+    m = make_tsmap((41, 41), 4.0, x0=10., y0=-3.)
+    o = fit_error_ellipse(m, dpix=2)
+    assert_allclose(o['pos_err'], 0.02 * 4.0, rtol=0.1)
