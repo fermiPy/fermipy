@@ -169,7 +169,7 @@ def _process_lc_bin(itime, name, config, basedir, workdir, diff_sources, const_s
         print('Analysis failed in time range %i %i' %
               (time[0], time[1]))
         print(sys.exc_info())
-        return {'fit_success': False}
+        return {'fit_success': False, 'config': config}
 
     gta._lck_params = lck_params
     # Recompute source map for source of interest and sources within 3 deg
@@ -461,7 +461,8 @@ class LightCurve(object):
             
             #delete temporary data products
             if not kwargs.get('save_bin_data', False):
-                shutil.rmtree(next_fit['config']['fileio']['outdir'])
+                shutil.rmtree(next_fit['config']['fileio']['outdir'],
+                              ignore_errors=True)
 
             if not next_fit['fit_success']:
                 self.logger.error(
