@@ -315,7 +315,7 @@ def run_flux_sensitivity(**kwargs):
 
     for g in index:
         fn = spectrum.PowerLaw([1E-13, -g], scale=10**3.5)
-        o = scalc.int_flux_threshold(c, fn, ts_thresh, 3.0)
+        o = scalc.int_flux_threshold(c, fn, ts_thresh, min_counts)
         row = [g]
         for colname in tab_int.columns:
             if colname == 'index':

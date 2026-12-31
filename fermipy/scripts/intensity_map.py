@@ -20,7 +20,7 @@ def intensity_cube(ccube, bexpcube, hpx_order):
     if hpx_order == bexpcube.hpx.order:
         bexpcube_at_order = bexpcube
     else:
-        bexpcube_at_order = bexpcube.ud_grade(hpx_order, preserve_counts=True)
+        bexpcube_at_order = bexpcube.ud_grade(hpx_order, preserve_counts=False)
 
     bexpcube_data = np.sqrt(
         bexpcube_at_order.data[0:-1, 0:] * bexpcube_at_order.data[1:, 0:])

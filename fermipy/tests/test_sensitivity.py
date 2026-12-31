@@ -116,3 +116,71 @@ def test_flux_sensitivity_script(create_diffuse_dir, tmpdir):
                                   1.96615495e-11, 1.60323578e-11, 1.27440221e-11, 1.11360816e-11,
                                   9.19157532e-12, 8.39957289e-12, 7.37949945e-12, 6.83355191e-12]),
                     rtol=3E-3)
+
+
+def test_int_flux_threshold_ebin_e2dnde():
+
+    scalc = SensitivityCalc.__new__(SensitivityCalc)
+    scalc._ebins = 10**np.linspace(3.0, 6.0, 7)
+    scalc._ectr = np.sqrt(scalc._ebins[:-1] * scalc._ebins[1:])
+
+    def fake_compute_counts(skydir, fn, ebins=None):
+        nb = len(scalc._ebins) - 1 if ebins is None else len(ebins) - 1
+        sig = np.ones((1, nb, 10, 1))
+        bkg = np.full((1, nb, 10, 1), 10.0)
+        return sig, bkg, None
+
+    scalc.compute_counts = fake_compute_counts
+    c = SkyCoord(0.0, 60.0, unit='deg', frame='galactic')
+    fn = spectrum.PowerLaw([1E-13, -2.0], scale=10**3.5)
+    o = scalc.int_flux_threshold(c, fn, 25.0, 3.0)
+
+    assert_allclose(o['bins']['e2dnde'],
+                    o['bins']['e_ref']**2 * o['bins']['dnde'], rtol=1E-6)
+
+
+def test_flux_sensitivity_int_min_counts(tmp_path, monkeypatch):
+
+    seen_min_counts = []
+
+    class DummySensitivityCalc(object):
+
+        def __init__(self, gdiff, iso, ltc, ebins, *args, **kwargs):
+            self.ebins = ebins
+            self.ectr = np.sqrt(ebins[:-1] * ebins[1:])
+
+        def diff_flux_threshold(self, skydir, fn, ts_thresh, min_counts):
+            n = len(self.ectr)
+            return dict(e_ref=self.ectr, flux=np.ones(n), eflux=np.ones(n),
+                        dnde=np.ones(n), e2dnde=np.ones(n), npred=np.full(n, min_counts))
+
+        def int_flux_threshold(self, skydir, fn, ts_thresh, min_counts):
+            seen_min_counts.append(min_counts)
+            n = len(self.ectr)
+            return dict(e_min=self.ebins[0], e_max=self.ebins[-1],
+                        e_ref=np.sqrt(self.ebins[0] * self.ebins[-1]),
+                        flux=1.0, eflux=1.0, dnde=1.0, e2dnde=1.0,
+                        npred=float(min_counts),
+                        bins=dict(e_min=self.ebins[:-1], e_ref=self.ectr,
+                                  e_max=self.ebins[1:], flux=np.ones(n),
+                                  eflux=np.ones(n), dnde=np.ones(n),
+                                  e2dnde=np.ones(n), npred=np.ones(n)))
+
+    monkeypatch.setattr(flux_sensitivity.skymap.Map, 'create_from_fits',
+                        staticmethod(lambda p: None))
+    monkeypatch.setattr(flux_sensitivity.np, 'loadtxt', lambda *a, **k: None)
+    monkeypatch.setattr(flux_sensitivity.LTCube, 'create_from_obs_time',
+                        staticmethod(lambda t: None))
+    monkeypatch.setattr(flux_sensitivity, 'SensitivityCalc',
+                        DummySensitivityCalc)
+
+    outpath = str(tmp_path / 'sens.fits')
+    flux_sensitivity.run_flux_sensitivity(
+        ltcube=None, galdiff='dummy.fits', isodiff='dummy.txt',
+        glon=0.0, glat=60.0, emin=1E3, emax=1E6, nbin=6,
+        obs_time_yr=10.0, ts_thresh=25.0, min_counts=30.0, output=outpath)
+
+    assert len(seen_min_counts) > 0
+    assert all(mc == 30.0 for mc in seen_min_counts)
+    tab_int = Table.read(outpath, 'INT_FLUX')
+    assert_allclose(tab_int['npred'], 30.0)

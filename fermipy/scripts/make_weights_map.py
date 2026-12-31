@@ -100,7 +100,7 @@ def main():
     args = parser.parse_args(sys.argv[1:])
 
     if args.ncomp > 1:
-        effbkg_list = open(args.effbkg_list, 'w!')
+        effbkg_list = open(args.effbkg_list, 'w')
 
     for i in range(args.ncomp):
 
@@ -173,7 +173,8 @@ def main():
 
         gtwtsmap = GtApp.GtApp('gtwtsmap')
         gtwtsmap['effbkgfile'] = args.effbkg + suffix_fits
-        gtwtsmap['alphafile'] = args.alphabkg
+        # The alpha map is only needed for several components
+        gtwtsmap['alphafile'] = args.alphabkg if args.ncomp > 1 else 'none'
         gtwtsmap['outfile'] = args.wmap + suffix_fits
         gtwtsmap['epsilon'] = args.epsilon
         if not os.path.exists(gtwtsmap['outfile']):

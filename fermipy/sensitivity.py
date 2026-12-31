@@ -266,7 +266,7 @@ class SensitivityCalc(object):
                            fn.eflux(self.ebins[:-1], self.ebins[1:]))
         dnde = np.squeeze(np.squeeze(norms, axis=(1, 2, 3))
                           [:, None] * fn.dnde(self.ectr))
-        e2dnde = ectr**2 * dnde
+        e2dnde = self.ectr**2 * dnde
 
         o['bins'] = dict(npred=npred,
                          flux=flux,

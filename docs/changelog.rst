@@ -8,6 +8,28 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 
 1.5.1 (unreleased)
 ------------------
+* Fixed ``fermipy-coadd`` (``fermipy.merge_utils.merge_wcs_counts_cubes``)
+  only keeping counts and checking ``EBOUNDS`` from the first WCS counts cube
+  while summing GTIs and exposure from all input files, and fixed
+  ``UnboundLocalError`` on ``date_end`` for single-file inputs.
+* Fixed ``SensitivityCalc.int_flux_threshold`` computing per-bin ``e2dnde``
+  (``ebin_e2dnde``) with the full-range energy center instead of per-bin
+  ``self.ectr``.
+* Fixed ``fermipy-flux-sensitivity`` ignoring ``--min_counts`` (using a
+  hard-coded ``3.0``) when building the ``INT_FLUX`` table.
+* Fixed ``fermipy-intensity-map`` and ``fermipy.diffuse.residual_cr`` calling
+  ``ud_grade(..., preserve_counts=True)`` on exposure cubes, which summed
+  exposure across sub-pixels instead of averaging it.
+* Fixed Python 3 incompatibilities, binary FITS handling, ``--clobber``, and
+  the missing ``sigma_vect`` argument for ``--sigma`` in
+  ``fermipy-cluster-sources``.
+* Fixed ``fermipy-collect-sources`` opening ``--output`` in text mode instead
+  of passing the file path to ``Table.write(..., format='fits')``.
+* Fixed ``fermipy-make-wmap`` using invalid file mode ``'w!'`` for
+  ``--ncomp > 1`` and passing a nonexistent ``alphafile`` to ``gtwtsmap`` for
+  single-component runs.
+* Fixed ``fermipy-vstack --rm`` calling nonexistent ``os.path.unlink`` instead
+  of ``os.unlink``.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,

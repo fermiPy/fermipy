@@ -42,7 +42,7 @@ def main():
             for farg in args.files:
                 flist = glob.glob(farg)
                 for ffound in flist:
-                    os.path.unlink(ffound)
+                    os.unlink(ffound)
 
 
 if __name__ == '__main__':
