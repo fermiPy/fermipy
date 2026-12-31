@@ -28,6 +28,8 @@ releases on `Github <https://github.com/fermiPy/fermipy/releases>`_.
 * Fixed ``fermipy-make-wmap`` using invalid file mode ``'w!'`` for
   ``--ncomp > 1`` and passing a nonexistent ``alphafile`` to ``gtwtsmap`` for
   single-component runs.
+* Fixed ``fermipy-vstack --rm`` calling nonexistent ``os.path.unlink`` instead
+  of ``os.unlink``.
 * Removed the use of ``six``, which is no longer provided by astropy 8
   (``astropy.extern.six``) nor installed as a dependency of
   ``python-dateutil`` 4.0. Without it, ``fermipy.utils``,

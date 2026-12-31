@@ -83,3 +83,23 @@ def test_make_weights_map(tmp_path, monkeypatch, ncomp):
     else:
         assert app['alphafile'] in [c['outfile'] for c in calls
                                     if c.name == 'gtalphabkg']
+
+
+def test_vstack_images_rm(tmp_path, monkeypatch):
+
+    from types import SimpleNamespace
+    from fermipy.scripts import vstack_images
+
+    infile = tmp_path / 'plane.fits'
+    infile.write_bytes(b'dummy')
+    outfile = tmp_path / 'stacked.fits'
+
+    fake_map = SimpleNamespace(
+        counts=np.zeros((1, 1)),
+        hpx=SimpleNamespace(write_fits=lambda *a, **k: None))
+    monkeypatch.setattr(vstack_images.merge_utils, 'stack_energy_planes_hpx',
+                        lambda files, hdu=None: fake_map)
+    monkeypatch.setattr(sys, 'argv', ['fermipy-vstack', '-o', str(outfile),
+                                      '--rm', str(infile)])
+    vstack_images.main()
+    assert not infile.exists()
